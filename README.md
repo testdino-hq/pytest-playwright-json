@@ -24,7 +24,6 @@ That's it! Your test results are now in Playwright's JSON format.
 
 ## Why Use This?
 
-- **TestDino Integration**: Upload Python test results to TestDino dashboard
 - **Playwright Format**: Use tools designed for Playwright's native JSON reporter
 - **Automatic Attachments**: Screenshots, videos, and traces are included automatically
 - **Zero Config**: Works out of the box with sensible defaults
@@ -223,13 +222,8 @@ jobs:
         with:
           name: test-results-${{ matrix.shardIndex }}
           path: test-results/
-      
-      - name: Cache test metadata
-        if: always()
-        run: |
-          testdino cache --working-dir test-results --token="${{ secrets.TESTDINO_TOKEN }}"
   
-  merge-and-upload:
+  merge-reports:
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -240,7 +234,7 @@ jobs:
       
       - name: Install dependencies
         run: |
-          pip install pytest-playwright-json testdino
+          pip install pytest-playwright-json
       
       - name: Download all test results
         uses: actions/download-artifact@v4
@@ -253,24 +247,11 @@ jobs:
         run: |
           python3 -m pytest_playwright_json.merge -d combined-test-results -o combined-test-results/report.json -v
       
-      - name: Upload to TestDino
-        run: |
-          testdino upload ./combined-test-results --token="${{ secrets.TESTDINO_TOKEN }}"
-```
-
-## Upload to TestDino
-
-Use with [testdino](https://pypi.org/project/testdino/) CLI to upload results:
-
-```bash
-# Install testdino
-pip install testdino
-
-# Run tests
-pytest --playwright-json=test-results/report.json
-
-# Upload to TestDino
-testdino upload test-results --token="your-token"
+      - name: Upload merged report
+        uses: actions/upload-artifact@v4
+        with:
+          name: merged-test-results
+          path: combined-test-results/
 ```
 
 ## Example Test
